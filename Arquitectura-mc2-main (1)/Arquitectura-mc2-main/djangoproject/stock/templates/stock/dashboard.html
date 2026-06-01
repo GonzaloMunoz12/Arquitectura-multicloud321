@@ -1,0 +1,117 @@
+{% extends 'stock/base.html' %}
+{% block title %}Inicio — Control de Stock{% endblock %}
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h1>🏠 Panel Principal</h1>
+        <p>Aquí puedes ver el resumen general del stock de la máquina expendedora.</p>
+    </div>
+    <a href="{% url 'agregar_producto' %}" class="btn btn-blue">➕ Agregar Bebida</a>
+</div>
+
+<!-- RESUMEN EN NÚMEROS -->
+<div class="stats-row">
+    <div class="stat-box">
+        <div class="icon">🥤</div>
+        <div class="number">{{ total_productos }}</div>
+        <div class="label">Bebidas en total</div>
+    </div>
+    <div class="stat-box danger">
+        <div class="icon">❌</div>
+        <div class="number">{{ productos_agotados }}</div>
+        <div class="label">Bebidas agotadas</div>
+    </div>
+    <div class="stat-box warning">
+        <div class="icon">⚠️</div>
+        <div class="number">{{ productos_criticos }}</div>
+        <div class="label">Stock bajo o crítico</div>
+    </div>
+    <div class="stat-box danger">
+        <div class="icon">🔮</div>
+        <div class="number">{{ alertas_prediccion|length }}</div>
+        <div class="label">Se agotan pronto</div>
+    </div>
+</div>
+
+<!-- ALERTA SI HAY BEBIDAS QUE SE AGOTAN PRONTO -->
+{% if alertas_prediccion %}
+<div class="warn-box">
+    ⚡ <strong>¡Atención!</strong> Las siguientes bebidas se agotarán en menos de 3 días según las ventas registradas:
+    {% for alerta in alertas_prediccion %}
+        <strong>{{ alerta.producto.codigo_slot }} {{ alerta.producto.nombre }}</strong> (~{{ alerta.dias }} días){% if not forloop.last %}, {% endif %}
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- SI NO HAY PRODUCTOS -->
+{% if not hay_datos %}
+<div class="info-box">
+    📦 <strong>¡Aún no tienes bebidas cargadas!</strong>
+    Puedes cargar las bebidas predefinidas haciendo clic en <strong>"📦 Cargar Bebidas"</strong> en el menú de arriba,
+    o agregar una por una con <strong>"➕ Agregar"</strong>.
+</div>
+{% endif %}
+
+<div style="display:grid; grid-template-columns: 1fr 1fr; gap:20px;">
+
+    <!-- ESTADO DEL STOCK -->
+    <div class="card">
+        <div class="card-header">📊 Estado actual de cada bebida</div>
+        {% for producto in productos %}
+        <div style="padding:12px 16px; border-bottom:1px solid #f0f0f0; display:flex; align-items:center; gap:12px;">
+            <span class="slot-tag">{{ producto.codigo_slot }}</span>
+            <span style="font-size:1.3rem;">{{ producto.emoji }}</span>
+            <div style="flex:1; min-width:0;">
+                <div style="font-weight:bold; font-size:0.88rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ producto.nombre }}</div>
+                <div class="stock-bar" style="margin-top:5px;">
+                    <div class="stock-bar-fill {% if producto.estado_stock == 'agotado' %}fill-red{% elif producto.estado_stock == 'bajo' %}fill-orange{% else %}fill-green{% endif %}"
+                         style="width:{{ producto.porcentaje_stock }}%"></div>
+                </div>
+            </div>
+            <div style="text-align:right; min-width:55px;">
+                <strong>{{ producto.stock_actual }}</strong><span style="color:#999; font-size:0.8rem;"> /{{ producto.stock_maximo }}</span>
+            </div>
+            <span class="badge badge-{{ producto.estado_stock }}">{{ producto.estado_stock }}</span>
+        </div>
+        {% empty %}
+        <div class="empty-state">
+            <div class="icon">🥤</div>
+            <p>No hay bebidas cargadas aún.</p>
+            <a href="{% url 'cargar_datos_iniciales' %}" class="btn btn-blue" style="margin-top:12px;">📦 Cargar Bebidas</a>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- ÚLTIMOS MOVIMIENTOS -->
+    <div class="card">
+        <div class="card-header">🕐 Últimos cambios de stock</div>
+        <table>
+            <thead>
+                <tr>
+                    <th>Slot</th>
+                    <th>Bebida</th>
+                    <th>Qué pasó</th>
+                    <th>Cantidad</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for mov in ultimos_movimientos %}
+                <tr>
+                    <td><span class="slot-tag">{{ mov.producto.codigo_slot }}</span></td>
+                    <td>{{ mov.producto.nombre }}</td>
+                    <td>
+                        {% if mov.tipo == 'entrada' %}<span style="color:#2e7d32;">⬆️ Entrada</span>
+                        {% elif mov.tipo == 'salida' %}<span style="color:#c62828;">⬇️ Salida</span>
+                        {% else %}<span style="color:#1565c0;">🔧 Ajuste</span>{% endif %}
+                    </td>
+                    <td><strong>{% if mov.tipo == 'entrada' %}+{% elif mov.tipo == 'salida' %}-{% endif %}{{ mov.cantidad }}</strong></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4" style="text-align:center; color:#999; padding:20px;">Sin movimientos registrados</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

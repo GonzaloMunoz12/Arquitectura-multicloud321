@@ -1,0 +1,77 @@
+{% extends 'stock/base.html' %}
+{% block title %}Editar Bebida{% endblock %}
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h1>✏️ Editar: {{ producto.nombre }}</h1>
+        <p>Cambia los datos de esta bebida. El stock actual no se puede cambiar aquí — usa el botón "📦 Stock" para eso.</p>
+    </div>
+    <a href="{% url 'lista_productos' %}" class="btn btn-gray">← Volver a la lista</a>
+</div>
+
+<div class="form-box">
+    <form method="post">
+        {% csrf_token %}
+
+        <div class="field-row">
+            <div class="field">
+                <label>📍 Código del Slot</label>
+                <input type="text" name="codigo_slot" value="{{ producto.codigo_slot }}" maxlength="5" required style="text-transform:uppercase; font-weight:bold; font-size:1rem;">
+                <div class="hint">Posición en la máquina (ej: A1, B3)</div>
+            </div>
+            <div class="field">
+                <label>🏷️ Marca</label>
+                <select name="marca">
+                    {% for val, label in marcas %}
+                    <option value="{{ val }}" {% if val == producto.marca %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <div class="field">
+            <label>📝 Nombre del producto</label>
+            <input type="text" name="nombre" value="{{ producto.nombre }}" required>
+        </div>
+
+        <div class="field-row">
+            <div class="field">
+                <label>📂 Categoría</label>
+                <select name="categoria">
+                    {% for val, label in categorias %}
+                    <option value="{{ val }}" {% if val == producto.categoria %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="field">
+                <label>💰 Precio ($)</label>
+                <input type="number" name="precio" value="{{ producto.precio }}" required min="0">
+            </div>
+        </div>
+
+        <div class="field-row">
+            <div class="field">
+                <label>⚠️ Stock mínimo</label>
+                <input type="number" name="stock_minimo" value="{{ producto.stock_minimo }}" min="0">
+                <div class="hint">Alerta si baja de este número</div>
+            </div>
+            <div class="field">
+                <label>🔝 Stock máximo</label>
+                <input type="number" name="stock_maximo" value="{{ producto.stock_maximo }}" min="1">
+                <div class="hint">Capacidad total del slot</div>
+            </div>
+        </div>
+
+        <div style="background:#f5f5f5; border-radius:8px; padding:12px; margin-bottom:16px; font-size:0.85rem; color:#555;">
+            📌 Stock actual: <strong>{{ producto.stock_actual }} unidades</strong> — Para cambiarlo ve a
+            <a href="{% url 'actualizar_stock' producto.pk %}" style="color:#1a73e8;">📦 Actualizar Stock</a>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-blue">✅ Guardar Cambios</button>
+            <a href="{% url 'lista_productos' %}" class="btn btn-gray">Cancelar</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

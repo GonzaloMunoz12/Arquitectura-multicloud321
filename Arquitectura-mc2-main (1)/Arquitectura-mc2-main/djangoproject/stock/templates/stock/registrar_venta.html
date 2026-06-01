@@ -1,0 +1,117 @@
+{% extends 'stock/base.html' %}
+{% block title %}Registrar Venta{% endblock %}
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h1>📈 Registrar Venta</h1>
+        <p>Ingresa cuántas unidades se vendieron en un día. Esto permite calcular predicciones de stock.</p>
+    </div>
+    <a href="{% url 'predicciones' %}" class="btn btn-gray">← Volver</a>
+</div>
+
+<div class="info-box">
+    💡 <strong>¿Para qué sirve esto?</strong> Al registrar las ventas diarias, el sistema aprende cuánto
+    se vende por día y puede predecir cuándo se va a agotar cada bebida. También puedes registrar <strong>0</strong>
+    en los días que no se vendió nada.
+</div>
+
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; max-width:900px;">
+
+    <!-- FORMULARIO -->
+    <div class="form-box">
+        <!-- INFO PRODUCTO -->
+        <div style="display:flex; align-items:center; gap:12px; margin-bottom:20px; padding-bottom:16px; border-bottom:1px solid #eee;">
+            <span class="slot-tag" style="font-size:1rem; padding:4px 10px;">{{ producto.codigo_slot }}</span>
+            <span style="font-size:1.8rem;">{{ producto.emoji }}</span>
+            <div>
+                <div style="font-weight:bold;">{{ producto.nombre }}</div>
+                <div style="color:#666; font-size:0.85rem;">{{ producto.get_marca_display }}</div>
+            </div>
+        </div>
+
+        <form method="post">
+            {% csrf_token %}
+
+            <div class="field">
+                <label>📅 ¿En qué fecha ocurrió la venta?</label>
+                <input type="date" name="fecha" value="{{ hoy }}" required>
+                <div class="hint">Por defecto es hoy. Cámbiala si quieres registrar una venta de días anteriores.</div>
+            </div>
+
+            <div class="field">
+                <label>🔢 ¿Cuántas unidades se vendieron ese día?</label>
+                <input type="number" name="cantidad_vendida" min="0" placeholder="Ej: 8" required
+                       style="font-size:1.3rem; font-weight:bold; padding:12px;">
+                <div class="hint">Escribe 0 si ese día no se vendió ninguna — igual ayuda a mejorar la predicción.</div>
+            </div>
+
+            <div class="field">
+                <label>📝 Nota (opcional)</label>
+                <input type="text" name="nota" placeholder="Ej: Día festivo, máquina en mantención...">
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-blue">✅ Guardar Venta</button>
+                <a href="{% url 'predicciones' %}" class="btn btn-gray">Cancelar</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- HISTORIAL DE VENTAS -->
+    <div>
+        <h3 style="font-size:1rem; margin-bottom:12px; color:#333;">🕐 Ventas anteriores registradas</h3>
+
+        {% if ultimas_ventas %}
+        <div class="card">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Vendidas</th>
+                        <th>Nota</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for venta in ultimas_ventas %}
+                    <tr>
+                        <td>{{ venta.fecha|date:"d/m/Y" }}</td>
+                        <td>
+                            <strong style="font-size:1rem; {% if venta.cantidad_vendida == 0 %}color:#bbb;{% elif venta.cantidad_vendida >= 5 %}color:#2e7d32;{% endif %}">
+                                {{ venta.cantidad_vendida }} uds
+                            </strong>
+                        </td>
+                        <td style="color:#888; font-size:0.83rem;">{% if venta.nota %}{{ venta.nota }}{% else %}—{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="card">
+            <div class="empty-state" style="padding:32px;">
+                <div class="icon">📭</div>
+                <p>Aún no hay ventas registradas.<br>¡Registra el primer día para empezar!</p>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- RESUMEN ACTUAL -->
+        <div style="background:#f8f9fa; border:1px solid #e0e0e0; border-radius:8px; padding:14px; margin-top:14px; font-size:0.88rem;">
+            <strong>📊 Resumen actual de esta bebida:</strong>
+            <div style="margin-top:8px; display:flex; flex-direction:column; gap:5px; color:#555;">
+                <span>📦 Stock actual: <strong style="color:#222;">{{ producto.stock_actual }} unidades</strong></span>
+                <span>📉 Promedio de venta: <strong style="color:#1a73e8;">{{ producto.promedio_ventas_diarias }} por día</strong></span>
+                {% with dias=producto.dias_hasta_agotamiento %}
+                {% if dias is not None %}
+                <span>🔮 Estimado de agotamiento: <strong style="color:{% if dias <= 3 %}#c62828{% else %}#2e7d32{% endif %};">~{{ dias }} días</strong></span>
+                {% else %}
+                <span style="color:#bbb;">🔮 Sin suficientes datos para predecir</span>
+                {% endif %}
+                {% endwith %}
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

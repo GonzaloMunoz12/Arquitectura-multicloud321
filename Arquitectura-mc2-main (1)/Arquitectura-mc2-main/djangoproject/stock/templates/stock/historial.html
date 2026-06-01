@@ -1,0 +1,76 @@
+{% extends 'stock/base.html' %}
+{% block title %}Historial{% endblock %}
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h1>📋 Historial de Movimientos</h1>
+        <p>Registro de todos los cambios de stock que se han hecho en el sistema.</p>
+    </div>
+</div>
+
+<div class="info-box">
+    📌 Aquí aparece cada vez que se agregó stock (⬆️ Entrada), se descontó (⬇️ Salida) o se corrigió manualmente (🔧 Ajuste).
+</div>
+
+<div class="card">
+    <table>
+        <thead>
+            <tr>
+                <th>Slot</th>
+                <th>Bebida</th>
+                <th>Qué pasó</th>
+                <th>Cantidad</th>
+                <th>Stock antes</th>
+                <th>Stock después</th>
+                <th>Nota</th>
+                <th>Fecha</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for mov in movimientos %}
+            <tr>
+                <td><span class="slot-tag">{{ mov.producto.codigo_slot }}</span></td>
+                <td>
+                    <span style="font-size:1.1rem;">{{ mov.producto.emoji }}</span>
+                    {{ mov.producto.nombre }}
+                </td>
+                <td>
+                    {% if mov.tipo == 'entrada' %}
+                        <span style="color:#2e7d32; font-weight:bold;">⬆️ Entrada</span>
+                    {% elif mov.tipo == 'salida' %}
+                        <span style="color:#c62828; font-weight:bold;">⬇️ Salida</span>
+                    {% else %}
+                        <span style="color:#1565c0; font-weight:bold;">🔧 Ajuste</span>
+                    {% endif %}
+                </td>
+                <td style="font-weight:bold; font-size:1rem;">
+                    {% if mov.tipo == 'entrada' %}<span style="color:#2e7d32;">+{{ mov.cantidad }}</span>
+                    {% elif mov.tipo == 'salida' %}<span style="color:#c62828;">-{{ mov.cantidad }}</span>
+                    {% else %}{{ mov.cantidad }}{% endif %}
+                </td>
+                <td style="color:#888;">{{ mov.stock_anterior }}</td>
+                <td><strong>{{ mov.stock_nuevo }}</strong></td>
+                <td style="color:#888; font-size:0.83rem;">{% if mov.nota %}{{ mov.nota }}{% else %}—{% endif %}</td>
+                <td style="color:#888; font-size:0.82rem; white-space:nowrap;">{{ mov.fecha|date:"d/m/Y H:i" }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="8">
+                    <div class="empty-state">
+                        <div class="icon">📭</div>
+                        <p>No hay movimientos registrados aún.</p>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if movimientos %}
+<p style="color:#888; font-size:0.82rem; margin-top:8px; text-align:right;">
+    Mostrando los últimos {{ movimientos|length }} movimientos
+</p>
+{% endif %}
+{% endblock %}

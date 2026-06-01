@@ -1,0 +1,143 @@
+{% extends 'stock/base.html' %}
+{% block title %}Actualizar Stock{% endblock %}
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h1>📦 Actualizar Stock</h1>
+        <p>Agrega, descuenta o ajusta el stock de esta bebida manualmente.</p>
+    </div>
+    <a href="{% url 'lista_productos' %}" class="btn btn-gray">← Volver</a>
+</div>
+
+<!-- INFO PRODUCTO -->
+<div class="card" style="max-width:560px; margin-bottom:20px; padding:16px 20px;">
+    <div style="display:flex; align-items:center; gap:14px;">
+        <span class="slot-tag" style="font-size:1rem; padding:4px 10px;">{{ producto.codigo_slot }}</span>
+        <span style="font-size:2rem;">{{ producto.emoji }}</span>
+        <div>
+            <div style="font-weight:bold; font-size:1rem;">{{ producto.nombre }}</div>
+            <div style="color:#666; font-size:0.85rem;">{{ producto.get_marca_display }} — ${{ producto.precio }}</div>
+        </div>
+        <div style="margin-left:auto; text-align:right;">
+            <div style="font-size:1.6rem; font-weight:bold;">{{ producto.stock_actual }}</div>
+            <div style="color:#999; font-size:0.8rem;">de {{ producto.stock_maximo }} unidades</div>
+        </div>
+    </div>
+    <div class="stock-bar" style="margin-top:12px; height:10px;">
+        <div class="stock-bar-fill {% if producto.estado_stock == 'agotado' %}fill-red{% elif producto.estado_stock == 'bajo' %}fill-orange{% else %}fill-green{% endif %}"
+             style="width:{{ producto.porcentaje_stock }}%"></div>
+    </div>
+</div>
+
+<div class="form-box">
+    <h2>¿Qué quieres hacer?</h2>
+    <p class="form-desc">Elige el tipo de operación y la cantidad.</p>
+
+    <form method="post">
+        {% csrf_token %}
+
+        <!-- OPCIONES TIPO -->
+        <div class="field">
+            <label>Tipo de operación</label>
+            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-top:6px;">
+
+                <label style="cursor:pointer;">
+                    <input type="radio" name="tipo" value="entrada" id="opt-entrada" style="display:none;" checked>
+                    <div id="box-entrada" onclick="selectTipo('entrada')"
+                         style="border:2px solid #2e7d32; border-radius:8px; padding:12px; text-align:center; background:#e6f4ea; cursor:pointer;">
+                        <div style="font-size:1.5rem;">⬆️</div>
+                        <div style="font-weight:bold; color:#2e7d32; font-size:0.9rem;">Entrada</div>
+                        <div style="font-size:0.75rem; color:#555; margin-top:3px;">Agregué bebidas a la máquina</div>
+                    </div>
+                </label>
+
+                <label style="cursor:pointer;">
+                    <input type="radio" name="tipo" value="salida" id="opt-salida" style="display:none;">
+                    <div id="box-salida" onclick="selectTipo('salida')"
+                         style="border:2px solid #ccc; border-radius:8px; padding:12px; text-align:center; background:white; cursor:pointer;">
+                        <div style="font-size:1.5rem;">⬇️</div>
+                        <div style="font-weight:bold; color:#555; font-size:0.9rem;">Salida</div>
+                        <div style="font-size:0.75rem; color:#555; margin-top:3px;">Retiré bebidas de la máquina</div>
+                    </div>
+                </label>
+
+                <label style="cursor:pointer;">
+                    <input type="radio" name="tipo" value="ajuste" id="opt-ajuste" style="display:none;">
+                    <div id="box-ajuste" onclick="selectTipo('ajuste')"
+                         style="border:2px solid #ccc; border-radius:8px; padding:12px; text-align:center; background:white; cursor:pointer;">
+                        <div style="font-size:1.5rem;">🔧</div>
+                        <div style="font-weight:bold; color:#555; font-size:0.9rem;">Ajuste</div>
+                        <div style="font-size:0.75rem; color:#555; margin-top:3px;">Corrijo el número exacto</div>
+                    </div>
+                </label>
+            </div>
+        </div>
+
+        <div class="field">
+            <label id="label-cantidad">⬆️ ¿Cuántas unidades agregaste?</label>
+            <input type="number" name="cantidad" id="input-cantidad" class="form-control" min="0" placeholder="0" required
+                   style="font-size:1.2rem; font-weight:bold; padding:12px; border:1px solid #ccc; border-radius:6px; width:100%;">
+            <div class="hint" id="hint-cantidad">Ejemplo: si llenaste 10 Coca Cola, escribe 10</div>
+        </div>
+
+        <div class="field">
+            <label>📝 Nota (opcional)</label>
+            <input type="text" name="nota" placeholder="Ej: Recarga semanal, conteo físico...">
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-blue">✅ Confirmar</button>
+            <a href="{% url 'lista_productos' %}" class="btn btn-gray">Cancelar</a>
+        </div>
+    </form>
+</div>
+
+<script>
+const stockActual = {{ producto.stock_actual }};
+const stockMax = {{ producto.stock_maximo }};
+
+const configs = {
+    entrada: {
+        label: '⬆️ ¿Cuántas unidades agregaste?',
+        hint: 'Ejemplo: si llenaste 10 Coca Cola, escribe 10',
+        max: stockMax - stockActual,
+        color: '#2e7d32', bg: '#e6f4ea'
+    },
+    salida: {
+        label: '⬇️ ¿Cuántas unidades retiraste?',
+        hint: 'Máximo que puedes retirar: ' + stockActual + ' unidades',
+        max: stockActual,
+        color: '#c62828', bg: '#fce8e8'
+    },
+    ajuste: {
+        label: '🔧 ¿Cuál es el número REAL de unidades ahora?',
+        hint: 'Escribe el número exacto que contaste físicamente en la máquina',
+        max: stockMax,
+        color: '#1565c0', bg: '#e8f0fe'
+    }
+};
+
+function selectTipo(tipo) {
+    ['entrada','salida','ajuste'].forEach(t => {
+        const box = document.getElementById('box-' + t);
+        box.style.borderColor = '#ccc';
+        box.style.background = 'white';
+        const labels = box.querySelectorAll('div');
+        if (labels[1]) labels[1].style.color = '#555';
+    });
+    const cfg = configs[tipo];
+    const box = document.getElementById('box-' + tipo);
+    box.style.borderColor = cfg.color;
+    box.style.background = cfg.bg;
+    box.querySelector('div:nth-child(2)').style.color = cfg.color;
+    document.getElementById('opt-' + tipo).checked = true;
+    document.getElementById('label-cantidad').textContent = cfg.label;
+    document.getElementById('hint-cantidad').textContent = cfg.hint;
+    document.getElementById('input-cantidad').max = cfg.max;
+    document.getElementById('input-cantidad').value = '';
+}
+
+selectTipo('entrada');
+</script>
+{% endblock %}

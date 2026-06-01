@@ -1,0 +1,79 @@
+{% extends 'stock/base.html' %}
+{% block title %}Agregar Bebida{% endblock %}
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h1>➕ Agregar Nueva Bebida</h1>
+        <p>Completa el formulario para agregar una bebida a la máquina expendedora.</p>
+    </div>
+    <a href="{% url 'lista_productos' %}" class="btn btn-gray">← Volver a la lista</a>
+</div>
+
+<div class="form-box">
+    <form method="post">
+        {% csrf_token %}
+
+        <div class="field-row">
+            <div class="field">
+                <label>📍 Código del Slot</label>
+                <input type="text" name="codigo_slot" placeholder="Ej: A1, B3, F5" maxlength="5" required style="text-transform:uppercase; font-weight:bold; font-size:1rem;">
+                <div class="hint">Es la posición física en la máquina (fila + número)</div>
+            </div>
+            <div class="field">
+                <label>🏷️ Marca</label>
+                <select name="marca">
+                    {% for val, label in marcas %}
+                    <option value="{{ val }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <div class="field">
+            <label>📝 Nombre completo del producto</label>
+            <input type="text" name="nombre" placeholder="Ej: Coca Cola 350ml" required>
+            <div class="hint">Incluye el tamaño o presentación para diferenciarlo</div>
+        </div>
+
+        <div class="field-row">
+            <div class="field">
+                <label>📂 Categoría</label>
+                <select name="categoria">
+                    {% for val, label in categorias %}
+                    <option value="{{ val }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="field">
+                <label>💰 Precio (en pesos $)</label>
+                <input type="number" name="precio" placeholder="Ej: 1200" required min="0">
+            </div>
+        </div>
+
+        <div class="field-row">
+            <div class="field">
+                <label>📦 Stock inicial (unidades que hay ahora)</label>
+                <input type="number" name="stock_actual" value="0" min="0">
+                <div class="hint">¿Cuántas unidades tiene el slot ahora mismo?</div>
+            </div>
+            <div class="field">
+                <label>⚠️ Stock mínimo (alerta de stock bajo)</label>
+                <input type="number" name="stock_minimo" value="5" min="0">
+                <div class="hint">Si baja de este número se marcará como "bajo"</div>
+            </div>
+        </div>
+
+        <div class="field">
+            <label>🔝 Stock máximo (capacidad total del slot)</label>
+            <input type="number" name="stock_maximo" value="20" min="1">
+            <div class="hint">¿Cuántas unidades caben como máximo en este slot?</div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-blue">✅ Guardar Bebida</button>
+            <a href="{% url 'lista_productos' %}" class="btn btn-gray">Cancelar</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,171 @@
+{% extends 'stock/base.html' %}
+{% block title %}Predicciones — Control de Stock{% endblock %}
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h1>🔮 Predicciones de Agotamiento</h1>
+        <p>El sistema calcula automáticamente cuántos días le quedan a cada bebida antes de agotarse.</p>
+    </div>
+</div>
+
+<!-- ══ EXPLICACIÓN PASO A PASO ══ -->
+<div style="background:white; border:1px solid #e0e0e0; border-radius:10px; padding:20px; margin-bottom:24px;">
+    <h3 style="font-size:0.95rem; margin-bottom:14px; color:#333;">📖 ¿Cómo funciona esta sección?</h3>
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px,1fr)); gap:14px;">
+
+        <div style="background:#e8f0fe; border-radius:8px; padding:14px; text-align:center;">
+            <div style="font-size:1.8rem; margin-bottom:6px;">📈</div>
+            <div style="font-weight:bold; font-size:0.88rem; margin-bottom:4px;">Paso 1: Registra ventas</div>
+            <div style="font-size:0.8rem; color:#444;">Haz clic en <strong>"📈 Registrar Venta"</strong> en cada bebida e ingresa cuántas se vendieron ese día.</div>
+        </div>
+
+        <div style="background:#e8f0fe; border-radius:8px; padding:14px; text-align:center;">
+            <div style="font-size:1.8rem; margin-bottom:6px;">🧮</div>
+            <div style="font-weight:bold; font-size:0.88rem; margin-bottom:4px;">Paso 2: El sistema calcula</div>
+            <div style="font-size:0.8rem; color:#444;">Usando las ventas registradas, calcula el <strong>promedio de ventas por día</strong>.</div>
+        </div>
+
+        <div style="background:#e8f0fe; border-radius:8px; padding:14px; text-align:center;">
+            <div style="font-size:1.8rem; margin-bottom:6px;">📅</div>
+            <div style="font-weight:bold; font-size:0.88rem; margin-bottom:4px;">Paso 3: Ve la predicción</div>
+            <div style="font-size:0.8rem; color:#444;">Aquí verás <strong>cuántos días faltan</strong> para que se acabe cada bebida y cuándo debes recargar.</div>
+        </div>
+
+        <div style="background:#e8f0fe; border-radius:8px; padding:14px; text-align:center;">
+            <div style="font-size:1.8rem; margin-bottom:6px;">📦</div>
+            <div style="font-weight:bold; font-size:0.88rem; margin-bottom:4px;">Paso 4: Recarga a tiempo</div>
+            <div style="font-size:0.8rem; color:#444;">Usa <strong>"📦 Actualizar Stock"</strong> cuando recargues la máquina para mantener todo al día.</div>
+        </div>
+
+    </div>
+</div>
+
+<!-- ══ LEYENDA DE COLORES ══ -->
+<div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:20px; align-items:center;">
+    <span style="font-size:0.82rem; color:#555; font-weight:bold;">Nivel de urgencia:</span>
+    <span style="background:#fce8e8; color:#c62828; padding:4px 12px; border-radius:20px; font-size:0.78rem; font-weight:bold;">🔴 CRÍTICO — Se acaba en 1 día o menos</span>
+    <span style="background:#fff3e0; color:#e65100; padding:4px 12px; border-radius:20px; font-size:0.78rem; font-weight:bold;">🟠 URGENTE — Se acaba en 2 a 3 días</span>
+    <span style="background:#fff8e1; color:#f57c00; padding:4px 12px; border-radius:20px; font-size:0.78rem; font-weight:bold;">🟡 ATENCIÓN — Se acaba esta semana</span>
+    <span style="background:#e6f4ea; color:#2e7d32; padding:4px 12px; border-radius:20px; font-size:0.78rem; font-weight:bold;">🟢 NORMAL — Hay stock suficiente</span>
+    <span style="background:#f5f5f5; color:#888; padding:4px 12px; border-radius:20px; font-size:0.78rem; font-weight:bold;">⚪ SIN DATOS — Aún no hay ventas registradas</span>
+</div>
+
+<!-- ══ LISTA DE PREDICCIONES ══ -->
+<div class="card">
+    <div class="card-header">
+        📊 Estado de predicción — {{ datos|length }} bebidas
+        <span style="font-size:0.78rem; color:#888; font-weight:normal;">Ordenado de más urgente a menos urgente</span>
+    </div>
+
+    {% for item in datos %}
+    <div class="pred-row" style="{% if item.urgencia == 'critico' %}background:#fff8f8;{% elif item.urgencia == 'alto' %}background:#fffaf5;{% endif %}">
+
+        <!-- DÍAS RESTANTES (número grande) -->
+        <div style="min-width:75px; text-align:center; border-right:1px solid #f0f0f0; padding-right:16px;">
+            {% if item.dias is not None %}
+                <div class="pred-dias-num"
+                     style="{% if item.urgencia == 'critico' %}color:#c62828;{% elif item.urgencia == 'alto' %}color:#e65100;{% elif item.urgencia == 'medio' %}color:#f57c00;{% else %}color:#2e7d32;{% endif %}">
+                    {{ item.dias }}
+                </div>
+                <div style="font-size:0.7rem; color:#999; margin-top:2px;">días restantes</div>
+            {% else %}
+                <div style="font-size:2rem; color:#ccc;">—</div>
+                <div style="font-size:0.7rem; color:#bbb; margin-top:2px;">sin datos</div>
+            {% endif %}
+        </div>
+
+        <!-- INFO PRINCIPAL -->
+        <div style="flex:1; min-width:0;">
+
+            <!-- Nombre y badge -->
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+                <span class="slot-tag">{{ item.producto.codigo_slot }}</span>
+                <span style="font-size:1.2rem;">{{ item.producto.emoji }}</span>
+                <strong style="font-size:0.95rem;">{{ item.producto.nombre }}</strong>
+                <span style="color:#888; font-size:0.82rem;">{{ item.producto.get_marca_display }}</span>
+
+                {% if item.urgencia == 'critico' %}
+                    <span style="background:#fce8e8; color:#c62828; padding:3px 10px; border-radius:20px; font-size:0.75rem; font-weight:bold;">🔴 CRÍTICO — ¡Recargar ahora!</span>
+                {% elif item.urgencia == 'alto' %}
+                    <span style="background:#fff3e0; color:#e65100; padding:3px 10px; border-radius:20px; font-size:0.75rem; font-weight:bold;">🟠 URGENTE — Recargar en los próximos días</span>
+                {% elif item.urgencia == 'medio' %}
+                    <span style="background:#fff8e1; color:#f57c00; padding:3px 10px; border-radius:20px; font-size:0.75rem; font-weight:bold;">🟡 ATENCIÓN — Recargar esta semana</span>
+                {% elif item.urgencia == 'normal' %}
+                    <span style="background:#e6f4ea; color:#2e7d32; padding:3px 10px; border-radius:20px; font-size:0.75rem; font-weight:bold;">🟢 NORMAL — Sin urgencia</span>
+                {% else %}
+                    <span style="background:#f5f5f5; color:#888; padding:3px 10px; border-radius:20px; font-size:0.75rem; font-weight:bold;">⚪ SIN DATOS — Registra ventas para activar</span>
+                {% endif %}
+            </div>
+
+            <!-- Estadísticas clave -->
+            <div style="display:flex; gap:20px; font-size:0.82rem; color:#555; flex-wrap:wrap; margin-bottom:10px;">
+                <div style="background:#f8f9fa; border-radius:6px; padding:6px 12px;">
+                    📦 <span>Stock actual:</span>
+                    <strong style="color:#222; margin-left:4px;">{{ item.producto.stock_actual }} unidades</strong>
+                </div>
+                <div style="background:#f8f9fa; border-radius:6px; padding:6px 12px;">
+                    📉 <span>Se venden en promedio:</span>
+                    <strong style="color:#222; margin-left:4px;">{{ item.promedio }} por día</strong>
+                </div>
+                {% if item.fecha_estimada %}
+                <div style="background:{% if item.urgencia == 'critico' %}#fce8e8{% elif item.urgencia == 'alto' %}#fff3e0{% else %}#f8f9fa{% endif %}; border-radius:6px; padding:6px 12px;">
+                    📅 <span>Fecha estimada de agotamiento:</span>
+                    <strong style="margin-left:4px; color:{% if item.urgencia == 'critico' %}#c62828{% elif item.urgencia == 'alto' %}#e65100{% else %}#222{% endif %};">
+                        {{ item.fecha_estimada|date:"d/m/Y" }}
+                    </strong>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Ventas recientes registradas -->
+            <div>
+                <span style="font-size:0.78rem; color:#888; margin-right:6px;">Ventas registradas (últimos días):</span>
+                {% if item.ventas_recientes %}
+                    {% for venta in item.ventas_recientes %}
+                    <span style="display:inline-block; background:#f0f0f0; border-radius:4px; padding:2px 8px; font-size:0.76rem; margin:2px;">
+                        {{ venta.fecha|date:"d/m" }}:
+                        <strong style="{% if venta.cantidad_vendida == 0 %}color:#bbb;{% elif venta.cantidad_vendida >= 5 %}color:#2e7d32;{% endif %}">
+                            {{ venta.cantidad_vendida }}
+                        </strong>
+                    </span>
+                    {% endfor %}
+                {% else %}
+                    <span style="font-size:0.78rem; color:#bbb; font-style:italic;">
+                        Ninguna todavía — usa "📈 Registrar Venta" para empezar a calcular predicciones
+                    </span>
+                {% endif %}
+            </div>
+
+        </div>
+
+        <!-- BOTONES DE ACCIÓN -->
+        <div style="display:flex; flex-direction:column; gap:7px; min-width:140px;">
+            <a href="{% url 'registrar_venta' item.producto.pk %}" class="btn btn-purple btn-sm"
+               title="Ingresar cuántas unidades se vendieron hoy o en días anteriores">
+                📈 Registrar Venta
+            </a>
+            <a href="{% url 'actualizar_stock' item.producto.pk %}" class="btn btn-green btn-sm"
+               title="Agregar stock cuando recargas la máquina">
+                📦 Recargar Stock
+            </a>
+        </div>
+
+    </div>
+    {% empty %}
+    <div class="empty-state">
+        <div class="icon">🔮</div>
+        <p>No hay bebidas para mostrar.<br>Primero agrega bebidas al sistema.</p>
+        <a href="{% url 'cargar_datos_iniciales' %}" class="btn btn-blue" style="margin-top:14px;">📦 Cargar Bebidas Predefinidas</a>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- ══ CONSEJO FINAL ══ -->
+<div class="info-box">
+    💡 <strong>Consejo:</strong> Para obtener predicciones precisas, registra las ventas <strong>todos los días</strong>,
+    incluso cuando sean 0. Mientras más datos tengas, más exacta será la predicción.
+    Con al menos <strong>7 días registrados</strong>, el sistema será muy preciso.
+</div>
+
+{% endblock %}

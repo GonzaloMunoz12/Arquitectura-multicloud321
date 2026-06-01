@@ -1,0 +1,94 @@
+{% extends 'stock/base.html' %}
+{% block title %}Bebidas — Control de Stock{% endblock %}
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h1>🥤 Lista de Bebidas</h1>
+        <p>Aquí puedes ver todas las bebidas de la máquina. Usa los botones de cada una para actualizar el stock o registrar ventas.</p>
+    </div>
+    <a href="{% url 'agregar_producto' %}" class="btn btn-blue">➕ Agregar Bebida</a>
+</div>
+
+<!-- BUSCADOR Y FILTROS -->
+<form method="get" style="display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap; align-items:center;">
+    <input type="text" name="buscar" placeholder="🔍 Buscar por nombre, slot o marca..." value="{{ buscar }}"
+           style="padding:9px 12px; border:1px solid #ccc; border-radius:6px; font-size:0.9rem; width:280px;">
+    <button type="submit" class="btn btn-gray">Buscar</button>
+    <a href="{% url 'lista_productos' %}" style="padding:9px 14px; border-radius:6px; border:1px solid #ccc; background:white; color:#333; text-decoration:none; font-size:0.88rem; {% if not estado %}font-weight:bold; border-color:#1a73e8; color:#1a73e8;{% endif %}">Todos</a>
+    <a href="?estado=bajo" style="padding:9px 14px; border-radius:6px; border:1px solid #ccc; background:white; color:#333; text-decoration:none; font-size:0.88rem; {% if estado == 'bajo' %}font-weight:bold; border-color:#e65100; color:#e65100;{% endif %}">⚠️ Stock Bajo</a>
+    <a href="?estado=agotado" style="padding:9px 14px; border-radius:6px; border:1px solid #ccc; background:white; color:#333; text-decoration:none; font-size:0.88rem; {% if estado == 'agotado' %}font-weight:bold; border-color:#c62828; color:#c62828;{% endif %}">❌ Agotadas</a>
+</form>
+
+<!-- TABLA DE BEBIDAS -->
+<div class="card">
+    <table>
+        <thead>
+            <tr>
+                <th>Slot</th>
+                <th>Bebida</th>
+                <th>Marca</th>
+                <th>Precio</th>
+                <th>Stock actual</th>
+                <th>Nivel</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for producto in productos %}
+            <tr>
+                <td><span class="slot-tag">{{ producto.codigo_slot }}</span></td>
+                <td>
+                    <span style="font-size:1.2rem;">{{ producto.emoji }}</span>
+                    <strong style="margin-left:6px;">{{ producto.nombre }}</strong>
+                </td>
+                <td style="color:#555;">{{ producto.get_marca_display }}</td>
+                <td>${{ producto.precio }}</td>
+                <td>
+                    <strong>{{ producto.stock_actual }}</strong>
+                    <span style="color:#999; font-size:0.8rem;"> de {{ producto.stock_maximo }}</span>
+                </td>
+                <td style="min-width:80px;">
+                    <div class="stock-bar">
+                        <div class="stock-bar-fill {% if producto.estado_stock == 'agotado' %}fill-red{% elif producto.estado_stock == 'bajo' %}fill-orange{% else %}fill-green{% endif %}"
+                             style="width:{{ producto.porcentaje_stock }}%"></div>
+                    </div>
+                </td>
+                <td><span class="badge badge-{{ producto.estado_stock }}">{{ producto.estado_stock }}</span></td>
+                <td>
+                    <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                        <a href="{% url 'actualizar_stock' producto.pk %}" class="btn btn-green btn-sm" title="Agregar o restar stock manualmente">📦 Stock</a>
+                        <a href="{% url 'registrar_venta' producto.pk %}" class="btn btn-purple btn-sm" title="Registrar cuánto se vendió hoy">📈 Venta</a>
+                        <a href="{% url 'editar_producto' producto.pk %}" class="btn btn-gray btn-sm" title="Cambiar nombre, precio u otros datos">✏️ Editar</a>
+                        <a href="{% url 'eliminar_producto' producto.pk %}" class="btn btn-red btn-sm" title="Eliminar esta bebida">🗑️</a>
+                    </div>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="8">
+                    <div class="empty-state">
+                        <div class="icon">🥤</div>
+                        <p>No se encontraron bebidas.</p>
+                        <div style="display:flex; gap:10px; justify-content:center; margin-top:12px;">
+                            <a href="{% url 'cargar_datos_iniciales' %}" class="btn btn-blue">📦 Cargar Bebidas</a>
+                            <a href="{% url 'agregar_producto' %}" class="btn btn-green">➕ Agregar</a>
+                        </div>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- LEYENDA DE BOTONES -->
+<div class="info-box" style="font-size:0.83rem;">
+    <strong>¿Qué hace cada botón?</strong><br>
+    📦 <strong>Stock</strong> → Para agregar bebidas a la máquina (recarga) o descontar manualmente. &nbsp;|&nbsp;
+    📈 <strong>Venta</strong> → Para registrar cuántas se vendieron ese día (sirve para las predicciones). &nbsp;|&nbsp;
+    ✏️ <strong>Editar</strong> → Para cambiar nombre, precio, slot, etc. &nbsp;|&nbsp;
+    🗑️ → Para eliminar la bebida del sistema.
+</div>
+{% endblock %}
